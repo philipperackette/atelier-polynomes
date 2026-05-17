@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atelier polynômes</title>
+<style>
+:root{--bg:#0e1a44;--panel:#fbfaf4;--ink:#171717;--teal:#0f5b55;--garnet:#8a1d2c;--blue:#1d4f91;--gold:#c79b2b;--line:#d8d2c4}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f3f1ea;color:var(--ink)}
+header{background:var(--bg);color:white;padding:18px 24px;border-bottom:5px solid var(--gold)}
+header h1{margin:0;font-size:1.55rem;font-weight:650}header p{margin:.35rem 0 0;opacity:.9}
+main{padding:20px;max-width:1180px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 2px 10px #0001}
+.panel h2{margin:.1rem 0 1rem;font-size:1.1rem;color:var(--teal)}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.control{display:flex;flex-direction:column;gap:4px}
+label{font-weight:600;font-size:.92rem}
+input,select,button{font:inherit;border:1px solid #bbb;border-radius:8px;padding:7px 9px;background:white}
+button{background:var(--teal);color:white;border-color:var(--teal);cursor:pointer}
+button.secondary{background:white;color:var(--teal)}
+button.example{background:#eee;color:#333;border-color:#ccc;font-size:.88rem}
+button.example:hover{background:#ddd}
+.bigbtns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px;background:white;min-width:80px;margin:4px}
+.cards{display:flex;flex-wrap:wrap;gap:6px}
+.note{font-size:.92rem;color:#444;line-height:1.45}
+.result{font-size:1.05rem;line-height:1.5}
+.success{border-left:4px solid var(--teal);padding:8px 10px;background:#f5fffb}
+.warn{border-left:4px solid var(--garnet);padding:8px 10px;background:#fff7f7}
+.info{border-left:4px solid var(--blue);padding:8px 10px;background:#f5f9ff;margin:8px 0}
+.small{font-size:.88rem;color:#555}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.linkbar{margin-top:12px;font-size:.9rem;color:#555}
+.pill{display:inline-block;border-radius:999px;background:#e8e3d7;padding:3px 9px;margin:2px;font-size:.88rem}
+.pill.good{background:#d8f1e1;color:var(--teal)}
+.pill.bad{background:#f4d5d5;color:var(--garnet)}
+.polyDisplay{font-size:1.4rem;text-align:center;margin:10px 0;padding:8px;background:white;border-radius:8px;border:1px solid var(--line)}
+canvas{display:block;max-width:100%;height:auto}
+</style>
+</head><body>
+<header><h1>Atelier polynômes sur ℚ</h1><p>Racines rationnelles, irréductibilité, factorisation mod p et racines complexes.</p></header>
+<main>
+<section class="panel">
+  <div class="controls">
+    <div class="control">
+      <label for="poly">Coefficients du polynôme (degré décroissant)</label>
+      <input id="poly" value="1 0 0 -2" size="36">
+      <span class="small">Exemple : <span class="mono">1 0 0 -2</span> pour X³ − 2.</span>
+    </div>
+    <button id="go">Analyser</button>
+  </div>
+  <div class="bigbtns">
+    <button class="example" onclick="setPoly('1 0 0 -2')">X³ − 2</button>
+    <button class="example" onclick="setPoly('1 0 0 0 -2')">X⁴ − 2</button>
+    <button class="example" onclick="setPoly('1 0 -3 -1')">X³ − 3X − 1</button>
+    <button class="example" onclick="setPoly('1 0 1 1 1')">X⁴ + X² + X + 1</button>
+    <button class="example" onclick="setPoly('1 1 1 1 1')">Φ₅</button>
+    <button class="example" onclick="setPoly('1 -6 11 -6')">(X−1)(X−2)(X−3)</button>
+    <button class="example" onclick="setPoly('1 0 0 0 0 -2')">X⁵ − 2</button>
+    <button class="example" onclick="setPoly('1 0 1')">X² + 1</button>
+  </div>
+  <div id="polyDisplay" class="polyDisplay"></div>
+</section>
+<section class="panel" id="verdict"></section>
+<section class="grid">
+  <div class="panel">
+    <h2>Racines rationnelles</h2>
+    <p class="small">Candidats p/q avec p | a₀ et q | a<sub>n</sub>, simplifiés.</p>
+    <div id="q"></div>
+  </div>
+  <div class="panel">
+    <h2>Critère d'Eisenstein</h2>
+    <p class="small">Pour des coefficients entiers : recherche d'un premier p tel que p ∤ a<sub>n</sub>, p | a<sub>i</sub> pour i &lt; n, et p² ∤ a₀.</p>
+    <div id="eis"></div>
+  </div>
+  <div class="panel">
+    <h2>Factorisations modulo p</h2>
+    <p class="small">Si le polynôme est irréductible modulo un premier p ne divisant pas a<sub>n</sub>, alors il est irréductible sur ℚ.</p>
+    <div id="ff"></div>
+  </div>
+  <div class="panel">
+    <h2>Racines complexes (approximées)</h2>
+    <canvas id="canvas" width="440" height="320"></canvas>
+  </div>
+</section>
+<div class="linkbar">Applet statique HTML/JS pur. Déployable tel quel sur GitHub Pages.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function parse(){return $('poly').value.trim().split(/[ ,;]+/).map(Number).filter(x=>!isNaN(x))}
+function setPoly(s){$('poly').value=s;render()}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a}
+function isInteger(c){return c.every(x=>Math.abs(x-Math.round(x))<1e-9)}
+
+function evalPoly(c,x){return c.reduce((a,b)=>a*x+b,0)}
+
+function rationalRoots(c){
+  if(!isInteger(c))return null;
+  c=c.map(Math.round);
+  let an=Math.abs(c[0]),a0=Math.abs(c[c.length-1]);
+  if(a0===0){
+    // X est racine, on extrait
+    let cands=new Set([0]);
+    // facteur X devant, on reapplique sur c.slice(0,-1)
+    return [0];
+  }
+  let cand=new Set();
+  for(let p=1;p<=a0;p++)if(a0%p===0)
+    for(let q=1;q<=an;q++)if(an%q===0)
+      if(gcd(p,q)===1){
+        cand.add(p/q);cand.add(-p/q);
+      }
+  return [...cand].filter(x=>Math.abs(evalPoly(c,x))<1e-8).sort((a,b)=>a-b);
+}
+
+function primes(n){let r=[];for(let p=2;p<=n;p++){let ok=true;for(let d=2;d*d<=p;d++)if(p%d===0)ok=false;if(ok)r.push(p)}return r}
+
+function eis(c){
+  if(!isInteger(c))return [];
+  c=c.map(Math.round);
+  let res=[];
+  for(let p of primes(50)){
+    let ok=c[0]%p!==0 && c.slice(1).every(a=>a%p===0) && c[c.length-1]%(p*p)!==0;
+    if(ok)res.push(p);
+  }
+  return res;
+}
+
+function mod(a,p){return ((a%p)+p)%p}
+function rootsMod(c,p){let r=[];for(let x=0;x<p;x++)if(mod(evalPoly(c,x),p)===0)r.push(x);return r}
+
+// Factorisation effective de c modulo p :
+// on trouve toutes les racines, et on regarde combien de degre il reste a factoriser
+function factorMod(c,p){
+  c=c.map(x=>mod(Math.round(x),p));
+  // enlever zeros de tete
+  while(c.length>1&&c[0]===0)c.shift();
+  if(c.length===0)return{deg:0,roots:[],remDeg:0};
+  let n=c.length-1;
+  let roots=[];
+  let r=c.slice();
+  for(let x=0;x<p;x++){
+    while(r.length>1&&mod(evalPoly(r,x),p)===0){
+      roots.push(x);
+      // division synthétique par (X-x)
+      let q=[r[0]];
+      for(let i=1;i<r.length-1;i++)q.push(mod(r[i]+mod(x*q[i-1],p),p));
+      r=q;
+    }
+  }
+  return{deg:n,roots:roots,remDeg:r.length-1};
+}
+
+// Tester irréductibilité par reduction modulo p
+// Si pour un p ne divisant pas a_n, le polynome reduit modulo p est irreductible (de meme degre, pas de racine, et degre <=3 ou tests supplementaires)
+function irreducibleByModP(c){
+  if(!isInteger(c))return null;
+  c=c.map(Math.round);
+  let an=c[0],n=c.length-1;
+  if(n<=1)return n===1;
+  for(let p of [2,3,5,7,11,13]){
+    if(mod(an,p)===0)continue;
+    let fm=factorMod(c,p);
+    if(fm.deg!==n)continue; // perdu de degre
+    if(fm.roots.length===0){
+      // pas de racine mod p
+      if(n<=3)return p; // pour degre 2 ou 3, pas de racine = irreductible
+      if(n===4){
+        // pour degre 4 sans racine, soit irreductible soit produit de 2 quadratiques.
+        // On essaie : produit de 2 quadratiques irreductibles mod p ?
+        // Trop complexe en JS court. On indique "probable".
+        return -p; // negatif = "indices forts"
+      }
+      return -p;
+    }
+  }
+  return false;
+}
+
+function polyStr(c){
+  let s=[];
+  for(let i=0;i<c.length;i++){
+    let a=c[i],deg=c.length-1-i;
+    if(Math.abs(a)<1e-12)continue;
+    let coefStr;
+    if(deg===0)coefStr=String(Math.abs(a));
+    else if(Math.abs(Math.abs(a)-1)<1e-12)coefStr='';
+    else coefStr=String(Math.abs(a));
+    let xStr=deg===0?'':deg===1?'X':'X<sup>'+deg+'</sup>';
+    let sign=a<0?(s.length===0?'−':' − '):(s.length===0?'':' + ');
+    s.push(sign+coefStr+xStr);
+  }
+  return s.join('')||'0';
+}
+
+// Durand-Kerner pour racines complexes
+function complexRoots(c){
+  let n=c.length-1;
+  let coeff=c.map(x=>x/c[0]);
+  function ceval(z){
+    let re=coeff[0],im=0;
+    for(let i=1;i<coeff.length;i++){
+      let nr=re*z.re-im*z.im+coeff[i];
+      let ni=re*z.im+im*z.re;
+      re=nr;im=ni;
+    }
+    return{re,im};
+  }
+  // demarrage : sur un cercle de Aberth
+  let roots=[];
+  for(let k=0;k<n;k++){
+    let ang=2*Math.PI*k/n+0.4;
+    roots.push({re:0.6*Math.cos(ang),im:0.6*Math.sin(ang)});
+  }
+  for(let it=0;it<150;it++){
+    let conv=true;
+    for(let i=0;i<n;i++){
+      let denom={re:1,im:0};
+      for(let j=0;j<n;j++)if(i!==j){
+        let d={re:roots[i].re-roots[j].re,im:roots[i].im-roots[j].im};
+        let nr=denom.re*d.re-denom.im*d.im;
+        let ni=denom.re*d.im+denom.im*d.re;
+        denom={re:nr,im:ni};
+      }
+      let f=ceval(roots[i]);
+      let den=denom.re*denom.re+denom.im*denom.im;
+      if(den<1e-30)continue;
+      let dx=(f.re*denom.re+f.im*denom.im)/den;
+      let dy=(f.im*denom.re-f.re*denom.im)/den;
+      if(Math.hypot(dx,dy)>1e-12)conv=false;
+      roots[i].re-=dx;roots[i].im-=dy;
+    }
+    if(conv)break;
+  }
+  return roots;
+}
+
+function draw(rs){
+  let ctx=$('canvas').getContext('2d');
+  ctx.clearRect(0,0,440,320);
+  ctx.strokeStyle='#ddd';
+  ctx.beginPath();
+  ctx.moveTo(20,160);ctx.lineTo(420,160);
+  ctx.moveTo(220,20);ctx.lineTo(220,300);
+  ctx.stroke();
+  ctx.fillStyle='#aaa';ctx.font='11px sans-serif';
+  ctx.fillText('Re',420,158);ctx.fillText('Im',225,20);
+  let m=Math.max(1,...rs.map(z=>Math.hypot(z.re,z.im)));
+  let scale=140/m;
+  // cercle unite
+  ctx.strokeStyle='#eee';ctx.beginPath();ctx.arc(220,160,scale,0,2*Math.PI);ctx.stroke();
+  for(let z of rs){
+    let x=220+z.re*scale,y=160-z.im*scale;
+    ctx.fillStyle='#0f5b55';
+    ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle='#333';ctx.font='11px sans-serif';
+    let label=z.re.toFixed(2)+(z.im>=0?'+':'−')+Math.abs(z.im).toFixed(2)+'i';
+    ctx.fillText(label,x+9,y-7);
+  }
+}
+
+function render(){
+  let c=parse();
+  if(c.length<2){
+    $('polyDisplay').innerHTML='<span class="small">Entrez au moins 2 coefficients.</span>';
+    return;
+  }
+  $('polyDisplay').innerHTML='P(X) = '+polyStr(c);
+
+  let rr=rationalRoots(c);
+  let qHTML=rr===null
+    ?`<div class="info">Coefficients non entiers : critère des racines rationnelles non appliqué directement.</div>`
+    :(rr.length===0
+      ?`Aucune racine rationnelle.`
+      :`Racines rationnelles : ${rr.map(r=>'<span class="pill bad">'+r+'</span>').join(' ')}. <span class="small">Le polynôme est réductible sur ℚ.</span>`);
+  $('q').innerHTML=qHTML;
+
+  let es=eis(c);
+  $('eis').innerHTML=es.length
+    ?`<div class="success">Critère d'Eisenstein vérifié pour <b>p = ${es.join(', ')}</b>. Le polynôme est <b>irréductible sur ℚ</b>.</div>`
+    :`Aucun premier p ≤ 50 ne vérifie directement Eisenstein.`;
+
+  let ffHTML='';
+  for(let p of [2,3,5,7]){
+    let fm=factorMod(c,p);
+    if(fm.deg===0){ffHTML+=`<div class="card"><b>𝔽<sub>${p}</sub></b> : degré perdu (an ≡ 0)</div>`;continue}
+    let detail='';
+    if(fm.roots.length===0){
+      detail=fm.deg<=3?'<span class="pill good">irréductible</span>':'<span class="pill">pas de racine</span>';
+    }else{
+      detail=`racines : ${[...new Set(fm.roots)].join(', ')}, reste degré ${fm.remDeg}`;
+    }
+    ffHTML+=`<div class="card"><b>𝔽<sub>${p}</sub></b><br><span class="small">${detail}</span></div>`;
+  }
+  $('ff').innerHTML='<div class="cards">'+ffHTML+'</div>';
+
+  // verdict global d'irreductibilite
+  let verdict='';
+  if(rr&&rr.length>0&&c.length>2){
+    verdict=`<div class="warn"><b>Réductible sur ℚ</b> : ${rr.length} racine(s) rationnelle(s) détectée(s).</div>`;
+  }else if(es.length){
+    verdict=`<div class="success"><b>Irréductible sur ℚ</b> par Eisenstein (p = ${es[0]}).</div>`;
+  }else{
+    let irr=irreducibleByModP(c);
+    if(typeof irr==='number'&&irr>0){
+      verdict=`<div class="success"><b>Irréductible sur ℚ</b> : irréductible modulo ${irr} de même degré.</div>`;
+    }else if(typeof irr==='number'&&irr<0){
+      verdict=`<div class="info">Indices forts d'irréductibilité (pas de racine mod ${-irr}), mais pour degré ≥ 4 il faudrait écarter aussi la factorisation en deux facteurs de degré 2.</div>`;
+    }else if(c.length-1<=1){
+      verdict=`<div class="info">Polynôme de degré 1.</div>`;
+    }else if(rr&&rr.length===0){
+      verdict=`<div class="info">Pas de racine rationnelle. Pour le degré ${c.length-1}, vérifier en plus l'absence de factorisation en facteurs de degré ≥ 2.</div>`;
+    }else{
+      verdict='';
+    }
+  }
+  $('verdict').innerHTML=verdict?verdict:'';
+  $('verdict').style.display=verdict?'':'none';
+
+  draw(complexRoots(c));
+}
+
+$('go').onclick=render;
+$('poly').addEventListener('input',render);
+render();
+</script>
+</body></html>
