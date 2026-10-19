@@ -86,6 +86,7 @@ canvas{display:block;max-width:100%;height:auto}
 <script>
 const $=id=>document.getElementById(id);
 function parse(){return $('poly').value.trim().split(/[ ,;]+/).map(Number).filter(x=>!isNaN(x))}
+/* exported setPoly */
 function setPoly(s){$('poly').value=s;render()}
 function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a}
 function isInteger(c){return c.every(x=>Math.abs(x-Math.round(x))<1e-9)}
@@ -97,10 +98,11 @@ function rationalRoots(c){
   c=c.map(Math.round);
   let an=Math.abs(c[0]),a0=Math.abs(c[c.length-1]);
   if(a0===0){
-    // X est racine, on extrait
-    let cands=new Set([0]);
-    // facteur X devant, on reapplique sur c.slice(0,-1)
-    return [0];
+    // X est racine : on la met en facteur et on cherche les racines du quotient
+    let q=c.slice(0,-1);
+    while(q.length>1&&q[q.length-1]===0)q.pop();
+    let autres=q.length>1?rationalRoots(q):[];
+    return [...new Set([0,...autres])].sort((a,b)=>a-b);
   }
   let cand=new Set();
   for(let p=1;p<=a0;p++)if(a0%p===0)
@@ -125,7 +127,6 @@ function eis(c){
 }
 
 function mod(a,p){return ((a%p)+p)%p}
-function rootsMod(c,p){let r=[];for(let x=0;x<p;x++)if(mod(evalPoly(c,x),p)===0)r.push(x);return r}
 
 // Factorisation effective de c modulo p :
 // on trouve toutes les racines, et on regarde combien de degre il reste a factoriser
@@ -282,7 +283,7 @@ function render(){
   for(let p of [2,3,5,7]){
     let fm=factorMod(c,p);
     if(fm.deg===0){ffHTML+=`<div class="card"><b>𝔽<sub>${p}</sub></b> : degré perdu (an ≡ 0)</div>`;continue}
-    let detail='';
+    let detail;
     if(fm.roots.length===0){
       detail=fm.deg<=3?'<span class="pill good">irréductible</span>':'<span class="pill">pas de racine</span>';
     }else{
@@ -293,7 +294,7 @@ function render(){
   $('ff').innerHTML='<div class="cards">'+ffHTML+'</div>';
 
   // verdict global d'irreductibilite
-  let verdict='';
+  let verdict;
   if(rr&&rr.length>0&&c.length>2){
     verdict=`<div class="warn"><b>Réductible sur ℚ</b> : ${rr.length} racine(s) rationnelle(s) détectée(s).</div>`;
   }else if(es.length){
